@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Low Chat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --page: #eef1f6;
+        --surface: rgba(255, 255, 255, 0.5);
+        --surface-solid: rgba(255, 255, 255, 0.68);
+        --ink: #202126;
+        --muted: #777982;
+        --line: #d9dce3;
+        --brand: #3f4653;
+        --brand-deep: #292e37;
+        --brand-soft: #e4e7ed;
+        --user: #3f4653;
+        --danger: #a5453d;
+        --shadow: 0 24px 70px rgba(42, 45, 38, 0.1);
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body { height: 100%; }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 10%, rgba(184, 202, 232, 0.55), transparent 30%),
+          radial-gradient(circle at 92% 88%, rgba(218, 205, 235, 0.45), transparent 32%),
+          var(--page);
+        font-family: "Roboto", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        padding: 0;
+        overflow: hidden;
+      }
+
+      button, textarea, input { font: inherit; }
+
+      .app-shell {
+        width: 100%;
+        height: 100vh;
+        min-height: 560px;
+        margin: 0;
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        background: var(--surface);
+        box-shadow: none;
+        backdrop-filter: blur(18px);
+      }
+
+      aside {
+        display: flex;
+        flex-direction: column;
+        padding: 28px 22px 22px;
+        color: #f7f7f2;
+        background: rgba(38, 40, 47, 0.84);
+        border-right: 1px solid rgba(255, 255, 255, 0.25);
+        backdrop-filter: blur(28px) saturate(140%);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        color: #30333b;
+        background: rgba(255, 255, 255, 0.82);
+        font-family: "Roboto", sans-serif;
+        font-size: 20px;
+      }
+
+      .sidebar-copy {
+        margin: 38px 0 0;
+        color: rgba(255, 255, 255, 0.58);
+        font-size: 12px;
+        line-height: 1.6;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+      }
+
+      .model-card {
+        margin-top: 12px;
+        padding: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.1);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      .model-card strong { display: block; font-size: 13px; }
+      .model-card span { display: block; margin-top: 5px; color: rgba(255, 255, 255, 0.52); font-size: 11px; }
+
+      .connection {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 12px 2px 0;
+        color: rgba(255, 255, 255, 0.62);
+        font-size: 12px;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #8c8e88;
+        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
+      }
+
+      .status-dot.online { background: #72a7ff; }
+      .status-dot.error { background: #e9867f; }
+
+      .chat-panel {
+        min-width: 0;
+        height: 100vh;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.36);
+        backdrop-filter: blur(32px) saturate(125%);
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        min-height: 82px;
+        justify-content: center;
+        padding: 18px 28px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+        background: rgba(255, 255, 255, 0.32);
+        backdrop-filter: blur(24px);
+      }
+
+      .heading { min-width: 0; text-align: center; }
+      .heading h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+      .heading p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+
+      main {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+        -webkit-overflow-scrolling: touch;
+        padding: 28px clamp(22px, 5vw, 64px);
+        scroll-behavior: smooth;
+      }
+
+      main::-webkit-scrollbar { width: 7px; }
+      main::-webkit-scrollbar-thumb { border-radius: 10px; background: #d3d2cb; }
+
+      .empty {
+        height: 100%;
+        display: grid;
+        place-content: center;
+        text-align: center;
+      }
+
+      .empty-icon {
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 18px;
+        display: grid;
+        place-items: center;
+        border-radius: 20px;
+        color: var(--brand);
+        background: var(--brand-soft);
+        font-family: "Roboto", sans-serif;
+        font-size: 27px;
+      }
+
+      .empty h2 { margin: 0; font-family: "Roboto", sans-serif; font-size: 27px; font-weight: 500; }
+      .empty p { max-width: 360px; margin: 10px auto 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+      .row { display: flex; width: 100%; margin: 0 0 22px; gap: 10px; }
+      .row.user { justify-content: flex-end; }
+      .row.assistant { justify-content: flex-start; }
+
+      .avatar {
+        width: 29px;
+        height: 29px;
+        flex: 0 0 29px;
+        display: grid;
+        place-items: center;
+        margin-top: 2px;
+        border-radius: 10px;
+        color: var(--brand);
+        background: var(--brand-soft);
+        font-family: "Roboto", sans-serif;
+        font-size: 14px;
+      }
+
+      .bubble {
+        max-width: min(620px, 80%);
+        padding: 12px 15px;
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        border-radius: 6px 18px 18px 18px;
+        color: var(--ink);
+        background: var(--surface-solid);
+        box-shadow: 0 8px 24px rgba(42, 45, 38, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(20px);
+        font-size: 14px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .row.user .bubble {
+        border-color: var(--user);
+        border-radius: 18px 6px 18px 18px;
+        color: #fff;
+        background: var(--user);
+      }
+
+      .tag { display: block; margin-bottom: 4px; color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+      .row.user .tag { color: rgba(255, 255, 255, 0.65); }
+
+      .typing { display: inline-flex; gap: 4px; padding: 7px 2px 4px; }
+      .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); animation: pulse 1.2s infinite ease-in-out; }
+      .typing span:nth-child(2) { animation-delay: 0.15s; }
+      .typing span:nth-child(3) { animation-delay: 0.3s; }
+      @keyframes pulse { 0%, 60%, 100% { opacity: 0.25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+
+      .error-bubble { border-color: #e8c2be; color: var(--danger); background: #fff8f7; }
+
+      footer { padding: 16px clamp(22px, 5vw, 64px) 24px; }
+
+      .composer {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        padding: 9px 9px 9px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.82);
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.58);
+        box-shadow: 0 12px 38px rgba(42, 45, 38, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(28px) saturate(140%);
+      }
+
+      textarea {
+        flex: 1;
+        max-height: 130px;
+        min-height: 42px;
+        padding: 10px 0;
+        resize: none;
+        border: 0;
+        outline: 0;
+        color: var(--ink);
+        background: transparent;
+        font-size: 14px;
+        line-height: 1.55;
+      }
+
+      textarea::placeholder { color: #9a9b95; }
+
+      button {
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 14px;
+        color: white;
+        background: var(--brand);
+        cursor: pointer;
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+
+      button:hover:not(:disabled) { background: var(--brand-deep); transform: translateY(-1px); }
+      button:disabled { opacity: 0.45; cursor: default; }
+      .hint { margin: 8px 2px 0; color: var(--muted); font-size: 10px; text-align: center; }
+
+      @media (max-width: 760px) {
+        body { padding: 0; }
+        .app-shell { height: 100%; min-height: 100%; grid-template-columns: 1fr; border: 0; border-radius: 0; }
+        aside { display: none; }
+        header { min-height: auto; padding: 14px 18px; }
+        .heading h1 { font-size: 20px; }
+        .heading p { display: none; }
+        main { padding: 22px 16px; }
+        footer { padding: 12px 14px 16px; }
+        .bubble { max-width: 87%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside>
+        <div class="brand"><div class="brand-mark">L</div><span>Low Chat</span></div>
+        <p class="sidebar-copy">Локальная модель</p>
+        <div class="model-card"><strong>Qwen 3 · 1.7B</strong><span>Работает через Ollama</span></div>
+        <div class="connection"><span class="status-dot" id="statusDot"></span><span id="statusText">Проверяем соединение…</span></div>
+      </aside>
+
+      <section class="chat-panel">
+        <header>
+          <div class="heading"><h1>Новый чат</h1><p>Qwen 3 · локально</p></div>
+        </header>
+
+        <main id="chat">
+          <div class="empty" id="emptyState">
+            <div><div class="empty-icon">✦</div><h2>О чём поговорим?</h2><p>Задайте вопрос локальной модели. История разговора останется на вашем компьютере.</p></div>
+          </div>
+        </main>
+
+        <footer>
+          <div class="composer">
+            <textarea id="input" placeholder="Напишите сообщение…" rows="1"></textarea>
+            <button id="sendBtn" type="button" aria-label="Отправить сообщение">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="hint">Enter — отправить · Shift + Enter — новая строка</div>
+        </footer>
+      </section>
+    </div>
+
+    <script>
+      const chatEl = document.getElementById("chat");
+      const inputEl = document.getElementById("input");
+      const sendBtn = document.getElementById("sendBtn");
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+      const API_BASE = window.location.origin;
+
+      function autosize() {
+        inputEl.style.height = "auto";
+        inputEl.style.height = Math.min(inputEl.scrollHeight, 130) + "px";
+      }
+
+      function scrollToBottom() { chatEl.scrollTop = chatEl.scrollHeight; }
+
+      function removeEmptyState() { document.getElementById("emptyState")?.remove(); }
+
+      function addBubble(role, text) {
+        removeEmptyState();
+        const row = document.createElement("div");
+        row.className = "row " + role;
+
+        if (role === "assistant") {
+          const avatar = document.createElement("div");
+          avatar.className = "avatar";
+          avatar.textContent = "L";
+          row.appendChild(avatar);
+        }
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = role === "user" ? "Вы" : "Low Chat";
+        const content = document.createElement("div");
+        content.textContent = text;
+        bubble.append(tag, content);
+        row.appendChild(bubble);
+        chatEl.appendChild(row);
+        scrollToBottom();
+        return { row, bubble };
+      }
+
+      function addTyping() {
+        removeEmptyState();
+        const row = document.createElement("div");
+        row.className = "row assistant";
+        row.innerHTML = '<div class="avatar">L</div><div class="bubble"><span class="tag">Low Chat</span><div class="typing"><span></span><span></span><span></span></div></div>';
+        chatEl.appendChild(row);
+        scrollToBottom();
+        return row;
+      }
+
+      function setStatus(state, label) {
+        statusDot.className = "status-dot" + (state ? " " + state : "");
+        statusText.textContent = label;
+      }
+
+      async function checkHealth() {
+        try {
+          const response = await fetch(API_BASE + "/health");
+          setStatus(response.ok ? "online" : "error", response.ok ? "Сервер подключён" : "Ошибка сервера");
+        } catch {
+          setStatus("error", "Нет соединения");
+        }
+      }
+
+      async function sendMessage() {
+        const text = inputEl.value.trim();
+        if (!text || sendBtn.disabled) return;
+
+        inputEl.value = "";
+        autosize();
+        sendBtn.disabled = true;
+        addBubble("user", text);
+        const pending = addTyping();
+
+        try {
+          const response = await fetch(API_BASE + "/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text }),
+          });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const data = await response.json();
+          pending.remove();
+          addBubble("assistant", data.answer ?? "(пустой ответ)");
+          setStatus("online", "Сервер подключён");
+        } catch (error) {
+          pending.remove();
+          const result = addBubble("assistant", "Не удалось получить ответ: " + error.message);
+          result.bubble.classList.add("error-bubble");
+          setStatus("error", "Ошибка запроса");
+        } finally {
+          sendBtn.disabled = false;
+          inputEl.focus();
+        }
+      }
+
+      inputEl.addEventListener("input", autosize);
+      inputEl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          sendMessage();
+        }
+      });
+      sendBtn.addEventListener("click", sendMessage);
+      autosize();
+      checkHealth();
+      inputEl.focus();
+    </script>
+  </body>
+</html>
